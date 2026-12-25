@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
 Sitemap: https://wildfilesbyzoha.github.io/sitemap.xml
+Sitemap: https://wildfilesbyzoha.github.io/pakistan-wildlife-open-library/sitemap.xml
