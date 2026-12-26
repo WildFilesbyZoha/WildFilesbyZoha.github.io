@@ -1,0 +1,33 @@
+name: SEO cleanup temporary
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib, re
+          p = pathlib.Path('index.html')
+          s = p.read_text()
+          head, sep, rest = s.partition('</head>')
+          print('before', len(s), 'titles', head.lower().count('<title'))
+          head, n1 = re.subn(r'<link[^>]*rel="icon"[^>]*href="data:,"[^>]*>', '', head)
+          titles = list(re.finditer(r'<title>.*?</title>', head, flags=re.S))
+          print('title list', [t.group(0)[:80] for t in titles])
+          for t in reversed(titles[1:]):
+              head = head[:t.start()] + head[t.end():]
+          head, n2 = re.subn(r'"image":\s*"data:image/[^"]*"', '"image": "https://wildfilesbyzoha.github.io/logo-512.png"', head)
+          print('removed empty icon', n1, 'schema data image', n2, 'titles now', head.lower().count('<title'))
+          p.write_text(head + sep + rest)
+          PY
+      - run: |
+          git config user.name "WildFilesbyZoha"
+          git config user.email "actions@github.com"
+          rm .github/workflows/seo-cleanup.yml
+          git add -A
+          git commit -m "Remove empty data icon and duplicate title from head"
+          git push
