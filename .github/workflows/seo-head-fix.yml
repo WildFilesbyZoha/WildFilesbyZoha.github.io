@@ -1,0 +1,49 @@
+name: SEO head fix temporary
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch root head only
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          p = pathlib.Path('index.html')
+          s = p.read_text()
+          print('before', len(s))
+          head = s.split('</head>')[0]
+          print('title tags in head', head.lower().count('<title'))
+          print('favicon in head', 'favicon' in head)
+          print('muse in head', 'muse.ai' in head)
+          insert = ('\n<title>Wild Files by Zoha</title>'
+                    '\n<link rel="icon" href="https://wildfilesbyzoha.github.io/favicon.ico" sizes="any">'
+                    '\n<link rel="icon" type="image/png" sizes="48x48" href="https://wildfilesbyzoha.github.io/favicon-48.png">'
+                    '\n<link rel="icon" type="image/png" sizes="96x96" href="https://wildfilesbyzoha.github.io/favicon-96.png">'
+                    '\n<link rel="apple-touch-icon" href="https://wildfilesbyzoha.github.io/apple-touch-icon.png">'
+                    '\n<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://wildfilesbyzoha.github.io/#website","url":"https://wildfilesbyzoha.github.io/","name":"Wild Files by Zoha","alternateName":["Pakistan Wildlife Open Library","Pakistan\\u0027s first open wildlife library"],"publisher":{"@id":"https://wildfilesbyzoha.github.io/#organization"}},{"@type":"Organization","@id":"https://wildfilesbyzoha.github.io/#organization","name":"Wild Files by Zoha","url":"https://wildfilesbyzoha.github.io/","logo":"https://wildfilesbyzoha.github.io/logo-512.png","founder":{"@type":"Person","name":"Zoha Niaz"},"sameAs":["https://www.youtube.com/@wildfilesbyzoha","https://www.linkedin.com/company/wild-files-by-zoha","https://wildfilesbyzoha.blogspot.com/"]}]}</script>')
+          assert '<head>' in s
+          if 'favicon.ico' not in head:
+              s = s.replace('<head>', '<head>' + insert, 1)
+          s, n1 = re.subn(r'<meta\s+property="og:image"\s+content="data:[^"]*"\s*/?>', '<meta property="og:image" content="https://wildfilesbyzoha.github.io/logo-512.png" />', s)
+          s, n2 = re.subn(r'<meta\s+name="twitter:image"\s+content="data:[^"]*"\s*/?>', '<meta name="twitter:image" content="https://wildfilesbyzoha.github.io/logo-512.png" />', s)
+          s, n3 = re.subn(r'<link[^>]*rel="canonical"[^>]*muse\.ai[^>]*>', '', s)
+          s, n4 = re.subn(r'<meta[^>]*property="og:url"[^>]*muse\.ai[^>]*>', '', s)
+          print('replaced og data', n1, 'twitter data', n2, 'muse canonical', n3, 'muse ogurl', n4)
+          p.write_text(s)
+          print('after', len(s))
+          sm = pathlib.Path('sitemap.xml')
+          t = sm.read_text().replace('2026-12-24', '2026-12-27')
+          sm.write_text(t)
+          PY
+      - name: Commit and remove workflow
+        run: |
+          git config user.name "WildFilesbyZoha"
+          git config user.email "actions@github.com"
+          rm .github/workflows/seo-head-fix.yml
+          git add -A
+          git commit -m "Add static title, round logo favicons and logo schema; replace data URI og:image"
+          git push
